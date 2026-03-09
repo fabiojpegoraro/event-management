@@ -1,0 +1,42 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "email": "admin@events.com",
+      "password": "admin123",
+      "role": "admin"
+    },
+    {
+      "id": 2,
+      "email": "reader@events.com",
+      "password": "reader123",
+      "role": "reader"
+    }
+  ],
+  "events": [
+    {
+      "name": "JavaScript Conference",
+      "description": "Evento para profissionais e entusiastas do ecossistema Javascript.",
+      "dateTime": "2026-03-27T14:47",
+      "location": "Florianópolis",
+      "category": "Conference",
+      "id": 1
+    },
+    {
+      "name": "Python Workshop",
+      "description": "Description: Evento para profissionais e entusiastas do ecossistema Python.",
+      "dateTime": "2026-03-30T14:48",
+      "location": "Florianópolis",
+      "category": "Workshop",
+      "id": 2
+    },
+    {
+      "name": "Java Webinar",
+      "description": "Description: Evento para profissionais e entusiastas do ecossistema Java.",
+      "dateTime": "2025-03-29T14:49",
+      "location": "Santa Catarina, Brazil",
+      "category": "Webinar",
+      "id": 3
+    }
+  ]
+}
