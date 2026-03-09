@@ -21,6 +21,15 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const loginError = useAppSelector((state: RootState) => state.auth.error);
+  const [invalidEmail, setInvalidEmail] = useState(false);
+
+  const validateEmail = () => {
+    if (!email.includes("@") || !email.includes(".")) {
+      setInvalidEmail(true);
+      return;
+    }
+    setInvalidEmail(false);
+  };
 
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
@@ -68,6 +77,9 @@ const LoginPage = () => {
             data-testid="email-input"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => validateEmail()}
+            error={invalidEmail}
+            helperText={invalidEmail ? "E-mail inválido" : ""}
             required
           />
           <TextField
