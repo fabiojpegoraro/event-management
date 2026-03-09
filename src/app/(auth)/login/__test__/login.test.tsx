@@ -1,17 +1,17 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
-import { makeStore } from '@/store';
-import LoginPage from '../page';
-import { useRouter } from 'next/navigation';
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Provider } from "react-redux";
+import { makeStore } from "@/store";
+import LoginPage from "../page";
+import { useRouter } from "next/navigation";
 
-jest.mock('next/navigation', () => ({
+jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
 }));
 
 global.fetch = jest.fn();
 
-describe('LoginPage Integration', () => {
+describe("LoginPage Integration", () => {
   let store: ReturnType<typeof makeStore>;
   let mockPush: jest.Mock;
 
@@ -26,30 +26,45 @@ describe('LoginPage Integration', () => {
     return render(<Provider store={store}>{component}</Provider>);
   };
 
-  it('dispatches login action, updates store and redirects on successful submit', async () => {
+  it("dispatches login action, updates store and redirects on successful submit", async () => {
     const user = userEvent.setup();
     (global.fetch as jest.Mock).mockResolvedValueOnce({
-      json: async () => [{ email: 'admin@example.com', role: 'admin' }],
+      json: async () => [{ email: "admin@example.com", role: "admin" }],
     });
 
     renderWithProviders(<LoginPage />);
 
-    await user.type(screen.getByLabelText(/email/i), 'admin@example.com');
-    await user.type(screen.getByLabelText(/password/i), '123456');
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "123456");
 
-    await user.click(screen.getByRole('button', { name: /login/i }));
+    await user.click(screen.getByRole("button", { name: /login/i }));
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('http://localhost:3001/users?email=admin@example.com&password=123456');
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://localhost:3001/users?email=admin@example.com&password=123456",
+      );
 
       const state = store.getState();
-      expect(state.auth.user.email).toBe('admin@example.com');
+      expect(state.auth.user.email).toBe("admin@example.com");
 
-      expect(mockPush).toHaveBeenCalledWith('/events');
+      expect(mockPush).toHaveBeenCalledWith("/events");
     });
   });
 
-  it('shows error message on failed login', async () => {
+  it("shows invalid e-mail message", async () => {
+    const user = userEvent.setup();
+
+    renderWithProviders(<LoginPage />);
+
+    await user.type(screen.getByLabelText(/email/i), "admin.example");
+    await user.click(screen.getByLabelText(/password/i));
+
+    await waitFor(() => {
+      expect(screen.getByText("E-mail inválido")).toBeInTheDocument();
+    });
+  });
+
+  it("shows error message on failed login", async () => {
     const user = userEvent.setup();
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       json: async () => [],
@@ -57,17 +72,17 @@ describe('LoginPage Integration', () => {
 
     renderWithProviders(<LoginPage />);
 
-    await user.type(screen.getByLabelText(/email/i), 'wrong@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'wrongpass');
+    await user.type(screen.getByLabelText(/email/i), "wrong@example.com");
+    await user.type(screen.getByLabelText(/password/i), "wrongpass");
 
-    await user.click(screen.getByRole('button', { name: /login/i }));
+    await user.click(screen.getByRole("button", { name: /login/i }));
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://localhost:3001/users?email=wrong@example.com&password=wrongpass',
+        "http://localhost:3001/users?email=wrong@example.com&password=wrongpass",
       );
 
-      expect(screen.getByText('Credenciais inválidas')).toBeInTheDocument();
+      expect(screen.getByText("Credenciais inválidas")).toBeInTheDocument();
 
       expect(mockPush).not.toHaveBeenCalled();
     });
