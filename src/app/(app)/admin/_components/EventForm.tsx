@@ -1,11 +1,20 @@
-'use client';
+"use client";
 
-import { Box, Button, Grid2, MenuItem, TextField, Typography } from '@mui/material';
-import { useForm } from 'react-hook-form';
-import { eventSchema, EventSchema } from '../_components/schema/eventSchema';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
-import { Event } from '@/types/event';
+import {
+  Box,
+  Button,
+  Grid2,
+  MenuItem,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { useForm } from "react-hook-form";
+import { eventSchema, EventSchema } from "../_components/schema/eventSchema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { Event } from "@/types/event";
+import { useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 interface EventFormProps {
   initialData?: Event;
@@ -22,36 +31,58 @@ const EventForm = ({ initialData, onSubmit }: EventFormProps) => {
   } = useForm<EventSchema>({
     resolver: zodResolver(eventSchema),
     defaultValues: initialData || {
-      name: '',
-      description: '',
+      name: "",
+      description: "",
       dateTime: new Date().toISOString(),
-      location: '',
+      location: "",
     },
   });
+
+  const [openConfirmDialog, setOpenConfirmDialog] = useState(false);
+
+  const handleCancelEdit = () => {
+    if (initialData) {
+      setOpenConfirmDialog(true);
+      return;
+    }
+    handleCancel();
+  };
 
   const onSubmitForm = async (data: EventSchema) => {
     onSubmit(data as Event);
   };
 
   const handleCancel = () => {
-    router.push('/events');
+    setOpenConfirmDialog(false);
+    router.push("/events");
   };
 
   return (
     <>
-      <Typography variant="h5" fontWeight={600} color="primary" sx={{ mt: 15, mx: { xs: 2, md: 15 } }}>
-        {initialData ? 'Edit Event' : 'Create Event'}
+      <Typography
+        variant="h5"
+        fontWeight={600}
+        color="primary"
+        sx={{ mt: 15, mx: { xs: 2, md: 15 } }}
+      >
+        {initialData ? "Edit Event" : "Create Event"}
       </Typography>
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmitForm)}
-        sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 4, mx: { xs: 2, md: 15 } }}
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
+          mt: 4,
+          mx: { xs: 2, md: 15 },
+        }}
       >
         <TextField
           label="Name"
           variant="outlined"
           data-testid="name-input"
-          {...register('name')}
+          {...register("name")}
           error={!!errors.name}
           helperText={errors.name?.message}
           required
@@ -62,7 +93,7 @@ const EventForm = ({ initialData, onSubmit }: EventFormProps) => {
           data-testid="description-input"
           multiline
           rows={3}
-          {...register('description')}
+          {...register("description")}
           error={!!errors.description}
           helperText={errors.description?.message}
           required
@@ -75,10 +106,10 @@ const EventForm = ({ initialData, onSubmit }: EventFormProps) => {
               variant="outlined"
               data-testid="date-input"
               slotProps={{ inputLabel: { shrink: true } }}
-              {...register('dateTime')}
+              {...register("dateTime")}
               error={!!errors.dateTime}
               helperText={errors.dateTime?.message}
-              sx={{ width: '100%' }}
+              sx={{ width: "100%" }}
               required
             />
           </Grid2>
@@ -87,8 +118,8 @@ const EventForm = ({ initialData, onSubmit }: EventFormProps) => {
               label="Location"
               variant="outlined"
               data-testid="location-input"
-              {...register('location')}
-              sx={{ width: '100%' }}
+              {...register("location")}
+              sx={{ width: "100%" }}
               error={!!errors.location}
               helperText={errors.location?.message}
               required
@@ -100,9 +131,9 @@ const EventForm = ({ initialData, onSubmit }: EventFormProps) => {
               label="Category"
               variant="outlined"
               data-testid="category-input"
-              defaultValue={initialData?.category || 'Conference'}
-              {...register('category')}
-              sx={{ width: '100%' }}
+              defaultValue={initialData?.category || "Conference"}
+              {...register("category")}
+              sx={{ width: "100%" }}
               error={!!errors.category}
               helperText={errors.category?.message}
               required
@@ -115,15 +146,35 @@ const EventForm = ({ initialData, onSubmit }: EventFormProps) => {
             </TextField>
           </Grid2>
         </Grid2>
-        <Box component="footer" sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 10 }}>
-          <Button variant="outlined" color="primary" onClick={handleCancel} data-testid="cancel-button">
+        <Box
+          component="footer"
+          sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: 10 }}
+        >
+          <Button
+            variant="outlined"
+            color="primary"
+            onClick={handleCancelEdit}
+            data-testid="cancel-button"
+          >
             Cancel
           </Button>
-          <Button variant="contained" color="secondary" type="submit" data-testid="save-button">
+          <Button
+            variant="contained"
+            color="secondary"
+            type="submit"
+            data-testid="save-button"
+          >
             Save
           </Button>
         </Box>
       </Box>
+      <ConfirmDialog
+        openConfirmDialog={openConfirmDialog}
+        handleCancel={setOpenConfirmDialog}
+        handleConfirm={handleCancel}
+        dialogTitle="Cancel Event Editing"
+        dialogContentText="Are you sure you want to cancel editing this event?"
+      />
     </>
   );
 };

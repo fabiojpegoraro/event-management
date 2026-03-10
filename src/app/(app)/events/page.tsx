@@ -9,6 +9,7 @@ import { Event as EventType } from "@/types/event";
 import SearchBar from "./_components/SearchBar";
 import Toast from "@/components/Toast";
 import { useRouter } from "next/navigation";
+import ConfirmDialog from "../../../components/ConfirmDialog";
 
 const Events = () => {
   const dispatch = useAppDispatch();
@@ -24,7 +25,8 @@ const Events = () => {
     message: "",
     severity: "success" as AlertColor,
   });
-
+  const [openConfirmDialog, setOpenConfirmDialog] = useState(false);
+  const [eventDeleteId, setEventDeleteId] = useState<string>("");
   const userIsAdmin = user?.role === "admin";
 
   useEffect(() => {
@@ -56,7 +58,7 @@ const Events = () => {
     };
   }, [events, eventsSearch, sortName, sortType]);
 
-  const handleDeleteEvent = useCallback(async (id: string) => {
+  const handleDeleteEvent = async (id: string) => {
     try {
       await dispatch(deleteEvent(id)).unwrap();
       setToast({
@@ -64,6 +66,7 @@ const Events = () => {
         message: "Event deleted successfully",
         severity: "success",
       });
+      setEventDeleteId("");
     } catch (error) {
       console.error(error);
       setToast({
@@ -72,6 +75,12 @@ const Events = () => {
         severity: "error",
       });
     }
+    setOpenConfirmDialog(false);
+  };
+
+  const handleOpenDialogDeleteEvent = useCallback((id: string) => {
+    setOpenConfirmDialog(true);
+    setEventDeleteId(id);
   }, []);
 
   const handleCreateEvent = () => {
@@ -101,7 +110,7 @@ const Events = () => {
                 key={event.id}
                 event={event}
                 isAdmin={userIsAdmin}
-                deleteEvent={handleDeleteEvent}
+                deleteEvent={handleOpenDialogDeleteEvent}
               />
             ))
           : pastEvents.map((event: EventType) => (
@@ -109,7 +118,7 @@ const Events = () => {
                 key={event.id}
                 event={event}
                 isAdmin={userIsAdmin}
-                deleteEvent={handleDeleteEvent}
+                deleteEvent={handleOpenDialogDeleteEvent}
               />
             ))}
       </main>
@@ -120,6 +129,13 @@ const Events = () => {
         }
         message={toast.message}
         severity={toast.severity}
+      />
+      <ConfirmDialog
+        openConfirmDialog={openConfirmDialog}
+        handleCancel={setOpenConfirmDialog}
+        handleConfirm={() => handleDeleteEvent(eventDeleteId)}
+        dialogTitle="Delete Event"
+        dialogContentText="Are you sure you want to delete this event?"
       />
     </Box>
   );
