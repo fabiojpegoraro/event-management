@@ -1,11 +1,11 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
-import { makeStore } from '@/store';
-import EditPage from '../[id]/edit/page';
-import { useRouter, useParams } from 'next/navigation';
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Provider } from "react-redux";
+import { makeStore } from "@/store";
+import EditPage from "../[id]/edit/page";
+import { useRouter, useParams } from "next/navigation";
 
-jest.mock('next/navigation', () => ({
+jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
   useParams: jest.fn(),
 }));
@@ -13,16 +13,17 @@ jest.mock('next/navigation', () => ({
 global.fetch = jest.fn();
 
 const mockEvent = {
-  id: '123',
-  name: 'Existing Event',
-  description: 'Existing Description that is large enough to pass the validation of 50 characters.',
-  dateTime: '2026-10-10T10:00',
-  location: 'Existing Location',
-  category: 'Workshop',
-  createdBy: 'admin@example.com',
+  id: "123",
+  name: "Existing Event",
+  description:
+    "Existing Description that is large enough to pass the validation of 50 characters.",
+  dateTime: "2026-10-10T10:00",
+  location: "Existing Location",
+  category: "Workshop",
+  createdBy: "admin@example.com",
 };
 
-describe('EditEventForm Integration', () => {
+describe("EditEventForm Integration", () => {
   let store: ReturnType<typeof makeStore>;
   let mockPush: jest.Mock;
 
@@ -30,44 +31,70 @@ describe('EditEventForm Integration', () => {
     store = makeStore();
     mockPush = jest.fn();
     (useRouter as jest.Mock).mockReturnValue({ push: mockPush });
-    (useParams as jest.Mock).mockReturnValue({ id: '123' });
+    (useParams as jest.Mock).mockReturnValue({ id: "123" });
     (global.fetch as jest.Mock).mockClear();
   });
 
-  const renderWithProviders = (component: React.ReactNode, initialState?: any) => {
+  const renderWithProviders = (
+    component: React.ReactNode,
+    initialState?: any,
+  ) => {
     if (initialState) {
       store.dispatch({
-        type: 'events/fetchEvents/fulfilled',
+        type: "events/fetchEvents/fulfilled",
         payload: initialState.events,
       });
     }
     return render(<Provider store={store}>{component}</Provider>);
   };
 
-  it('renders loading state when event is not found in store', () => {
+  it("renders loading state when event is not found in store", () => {
     renderWithProviders(<EditPage />);
-    expect(screen.getByText('Carregando...')).toBeInTheDocument();
+    expect(screen.getByText("Carregando...")).toBeInTheDocument();
   });
 
-  it('loads event data into the form', async () => {
+  it("loads event data into the form", async () => {
     renderWithProviders(<EditPage />, { events: [mockEvent] });
 
-    expect(screen.getByText('Edit Event')).toBeInTheDocument();
+    expect(screen.getByText("Edit Event")).toBeInTheDocument();
 
     const nameInput = screen.getByLabelText(/name/i) as HTMLInputElement;
-    expect(nameInput.value).toBe('Existing Event');
+    expect(nameInput.value).toBe("Existing Event");
 
-    const descInput = screen.getByLabelText(/description/i) as HTMLTextAreaElement;
-    expect(descInput.value).toBe('Existing Description that is large enough to pass the validation of 50 characters.');
+    const descInput = screen.getByLabelText(
+      /description/i,
+    ) as HTMLTextAreaElement;
+    expect(descInput.value).toBe(
+      "Existing Description that is large enough to pass the validation of 50 characters.",
+    );
 
-    const locationInput = screen.getByLabelText(/location/i) as HTMLInputElement;
-    expect(locationInput.value).toBe('Existing Location');
+    const locationInput = screen.getByLabelText(
+      /location/i,
+    ) as HTMLInputElement;
+    expect(locationInput.value).toBe("Existing Location");
   });
 
-  it('submits updated data and navigates to events page', async () => {
+  it("show confirm dialog when cancel is clicked in editing event", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<EditPage />, { events: [mockEvent] });
+
+    expect(screen.getByText("Edit Event")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          "Are you sure you want to cancel editing this event?",
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("submits updated data and navigates to events page", async () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ ...mockEvent, name: 'Updated Event' }),
+      json: async () => ({ ...mockEvent, name: "Updated Event" }),
     });
 
     const user = userEvent.setup();
@@ -75,27 +102,29 @@ describe('EditEventForm Integration', () => {
 
     const nameInput = screen.getByLabelText(/name/i);
     await user.clear(nameInput);
-    await user.type(nameInput, 'Updated Event');
+    await user.type(nameInput, "Updated Event");
 
-    await user.click(screen.getByRole('button', { name: /save/i }));
+    await user.click(screen.getByRole("button", { name: /save/i }));
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://localhost:3001/events/123',
+        "http://localhost:3001/events/123",
         expect.objectContaining({
-          method: 'PUT',
+          method: "PUT",
         }),
       );
-      expect(mockPush).toHaveBeenCalledWith('/events');
+      expect(mockPush).toHaveBeenCalledWith("/events");
     });
   });
 
-  it('navigates back to events page when cancel is clicked', async () => {
+  it("navigates back to events page when cancel is clicked and dialog confirmed", async () => {
     const user = userEvent.setup();
     renderWithProviders(<EditPage />, { events: [mockEvent] });
 
-    await user.click(screen.getByRole('button', { name: /cancel/i }));
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
 
-    expect(mockPush).toHaveBeenCalledWith('/events');
+    await user.click(screen.getByTestId("confirm-dialog-button"));
+
+    expect(mockPush).toHaveBeenCalledWith("/events");
   });
 });
